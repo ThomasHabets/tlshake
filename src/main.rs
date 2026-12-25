@@ -20,6 +20,7 @@ struct ConnectionResult {
     connect_time_ms: f64,
     handshake_time_ms: f64,
     handshake_kind: String,
+    key_exchange: String,
     protocol_version: String,
     cipher_suite: String,
     total_time_ms: f64,
@@ -43,6 +44,7 @@ impl core::fmt::Display for ConnectionResult {
         write!(f, "  Handshake time:   {:.3}ms\n", self.handshake_time_ms)?;
         write!(f, "  Handshake kind:   {}\n", self.handshake_kind)?;
         write!(f, "  Protocol version: {}\n", self.protocol_version)?;
+        write!(f, "  Key exchange:     {}\n", self.key_exchange)?;
         write!(f, "  Cipher suite:     {}\n", self.cipher_suite)?;
         write!(f, "  ALPN protocol:    {:?}\n", self.alpn)?;
         if self.early_data_accepted {
@@ -189,6 +191,11 @@ fn doit(
     res.alpn = stream.conn.alpn_protocol().map(|s| {
         String::from_utf8(s.to_vec()).expect("ALPN protocol failed to translate to string")
     });
+    res.key_exchange = stream
+        .conn
+        .negotiated_key_exchange_group()
+        .map(|g| format!("{:?}", g.name()))
+        .unwrap_or("None (probably because resuming TLS 1.2)".to_string());
     debug!("About to send request as 'late data'");
     if let Some(req) = request {
         let start = std::time::Instant::now();
